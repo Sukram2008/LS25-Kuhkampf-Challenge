@@ -104,7 +104,7 @@ function FarmOverviewFrame:onFrameClose()
 end
 
 function FarmOverviewFrame:updateLists()
-	self.leftColumnHeader:setText("...")
+	self.leftColumnHeader:setText("Teilnehmer")
 	self.leftList:reloadData()
 	self.rightList:reloadData()
 	self:updateMenuButtons()
@@ -114,18 +114,14 @@ function FarmOverviewFrame:getNumberOfSections(list)
 	if list == self.leftList then
 		return 1
 	end
-	local ix = self.leftList:getSelectedIndexInSection()
-	local farm = self.farmManager:getActiveFarmByIndex(ix)
-	return farm and farm:getPointManager():getNumberOfSections() or 0
+	return 1
 end
 
 function FarmOverviewFrame:getTitleForSectionHeader(list, section)
 	if list == self.leftList then
 		return ""
 	end
-	local ix = self.leftList:getSelectedIndexInSection()
-	local farm = self.farmManager:getActiveFarmByIndex(ix)
-	return farm and farm:getPointManager():getTitleForSectionHeader(section) or ""
+	return "Ergebnis / Status"
 end
 
 
@@ -134,13 +130,7 @@ function FarmOverviewFrame:getNumberOfItemsInSection(list, section)
 	if list == self.leftList then
 		return numFarms
 	else
-		if numFarms <=0 then 
-			return 0
-		end
-		local ix = self.leftList:getSelectedIndexInSection()
-		local farm = self.farmManager:getActiveFarmByIndex(ix)
-		assert(farm)
-		return farm:getPointManager():getNumberOfItemsInSection(section)
+		return numFarms > 0 and 10 or 0
 	end
 end
 
@@ -155,8 +145,27 @@ function FarmOverviewFrame:populateCellForItemInSection(list, section, index, ce
 
 	local ix = self.leftList:getSelectedIndexInSection()
 	local farm = self.farmManager:getActiveFarmByIndex(ix)
-	assert(farm)
-	farm:getPointManager():populateCellForItemInSection(section, index, cell)
+	if farm == nil then return end
+	local resultRows = self.farmManager:getChallengeResults()
+	local result
+	for _, row in ipairs(resultRows or {}) do
+		if row.farmId == farm:getFarmId() then result = row break end
+	end
+	local names = { "Tierfütterung", "Tierbedingungen", "Tierplatzbedarf", "Mistmanagement", "Tiereinstreu", "Kuhbestand", "Finanzen", "Teilnehmerwertung", "Communitywertung", "Gesamt" }
+	local value = "unvollständig"
+	if result ~= nil then
+		local policyKeys = { "feeding", "conditions", "space", "manure", "bedding" }
+		local score
+		if index <= 5 then score = result.policyPoints and result.policyPoints[policyKeys[index]]
+		elseif index == 6 then score = result.cowPoints
+		elseif index == 7 then score = result.financePoints
+		elseif index == 8 then score = result.participantPoints
+		elseif index == 9 then score = result.communityPoints end
+		if score ~= nil then value = string.format("%.2f", score) .. (index <= 5 and " / 10" or "")
+		elseif index == 10 and result.total ~= nil then value = string.format("%.2f / 100", result.total) end
+	end
+	cell:getAttribute("title"):setText(names[index] or "")
+	cell:getAttribute("value"):setText(value)
 
 	-- if list == self.leftList then
 	-- 	local entry =  self.courseStorage:getEntryByIndex(index)
@@ -189,13 +198,8 @@ function FarmOverviewFrame:populateCellForItemInSection(list, section, index, ce
 end
 
 function FarmOverviewFrame:onListSelectionChanged(list, section, index)
--- 	if list == self.leftList then 
--- 		self.rightList:reloadData()
--- --		CpUtil.debugFormat(CpUtil.DBG_HUD, "leftList -> onListSelectionChanged")
--- 	else
--- --		CpUtil.debugFormat(CpUtil.DBG_HUD, "rightList -> onListSelectionChanged")
--- 	end
--- 	self:updateMenuButtons()
+	if list == self.leftList then self.rightList:reloadData() end
+	self:updateMenuButtons()
 end
 
 --- Updates the button at the bottom, which depends on the current select mode.
