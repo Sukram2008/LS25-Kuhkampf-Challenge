@@ -22,7 +22,7 @@
     </inputBinding>
 
 	<actions>
-		<action name="CHALLENGE_OPEN_INGAME_MENU"/>		
+		<action name="CHALLENGE_OPEN_INGAME_MENU"/>
 	</actions>
 
 	<extraSourceFiles>
