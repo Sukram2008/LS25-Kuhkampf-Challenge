@@ -1,71 +1,82 @@
---- Global class
----@class ChallengeMod
+--- Single-mod entry point for the LS25 Kuh-Kampf Challenge.
 ChallengeMod = CpObject()
 ChallengeMod.MOD_NAME = g_currentModName
 ChallengeMod.BASE_DIRECTORY = g_currentModDirectory
-ChallengeMod.configXmlKey = "ChallengeConfig"
-ChallengeMod.savegameXmlKey = "ChallengeMod"
---- Makes sure other mods can access the ChallengeMod mod,
---- if they are accessing this after this call.
--- g_modManager.ChallengeMod_MOD_NAME = g_currentModNam
+ChallengeMod.savegameXmlKey = "KuhkampfChallenge"
 
 function ChallengeMod:init()
-    self.isServer = g_server
-    self.isAdminModeActive = false
-
-    -- g_messageCenter:subscribe(MessageType.FARM_CREATED, self.newFarmCreated, self)
-    -- g_messageCenter:subscribe(MessageType.HOUR_CHANGED, self.onHourChanged, self)
-    -- g_messageCenter:subscribe(MessageType.SAVEGAME_LOADED, self.onSavegameLoaded, self)
+    self.isServer = g_server ~= nil
+    self.actionEvents = {}
+    if g_messageCenter and MessageType and MessageType.HOUR_CHANGED then
+        g_messageCenter:subscribe(MessageType.HOUR_CHANGED, self.onHourChanged, self)
+    end
 end
-
 
 function ChallengeMod:registerXmlSchema()
-    self.xmlSchemaConfig = XMLSchema.new("ChallengeModConfig")
-    PointTypeManager.registerConfigXmlSchema(
-        self.xmlSchemaConfig, self.configXmlKey .. ".")
-    self.xmlSchemaSavegame = XMLSchema.new("ChallengeModSavegame")
+    self.xmlSchemaSavegame = XMLSchema.new("KuhkampfChallengeSavegame")
+    ChallengeFarmManager.registerXmlSchema(self.xmlSchemaSavegame, self.savegameXmlKey)
 end
 
-function ChallengeMod:loadMap(filename)
+function ChallengeMod:loadMap()
     self:registerXmlSchema()
-    local xmlFile = XMLFile.loadIfExists("cpXmlFile", 
-        Utils.getFilename('config/ChallengeConfig.xml', 
-            ChallengeMod.BASE_DIRECTORY), self.xmlSchemaConfig)
-	if xmlFile then
-        g_pointTypeManager:loadFromXMLFile(xmlFile, self.configXmlKey .. ".")
-        xmlFile:delete()
-    end
-    if g_server ~= nil and g_currentMission.missionInfo.savegameDirectory ~= nil then
-		local savegamePath = g_currentMission.missionInfo.savegameDirectory .."/"
-		local filePath = savegamePath .. "Challenge.xml"
-		self.xmlFile = XMLFile.loadIfExists("challengeXml", filePath , self.xmlSchemaSavegame)
-        if self.xmlFile then 
-
-            self.xmlFile:delete()
-        end
-	end
     g_challengeFarmManager:onSetup()
+    if g_server ~= nil and g_currentMission.missionInfo.savegameDirectory ~= nil then
+        local path = g_currentMission.missionInfo.savegameDirectory .. "/Challenge.xml"
+        local xmlFile = XMLFile.loadIfExists("kuhkampfChallengeXml", path, self.xmlSchemaSavegame)
+        if xmlFile ~= nil then
+            g_challengeFarmManager:loadFromXMLFile(xmlFile, self.savegameXmlKey)
+            xmlFile:delete()
+        end
+    end
     ChallengeMenu.setupGui()
+    if g_inputBinding and InputAction and InputAction.CHALLENGE_OPEN_INGAME_MENU then
+        local _, eventId = g_inputBinding:registerActionEvent(
+            InputAction.CHALLENGE_OPEN_INGAME_MENU, self, self.onOpenMenu, false, true, false, true)
+        if eventId ~= nil then
+            g_inputBinding:setActionEventText(eventId, "Kuh-Kampf Challenge")
+            table.insert(self.actionEvents, eventId)
+        end
+    end
+end
+
+function ChallengeMod:onOpenMenu(_, _, isDown)
+    if isDown == nil or isDown then
+        ChallengeMenu.openMenu()
+    end
+end
+
+function ChallengeMod:onHourChanged()
+    if g_server ~= nil and g_challengeFarmManager ~= nil then
+        g_challengeFarmManager:onHourChanged()
+    end
 end
 
 function ChallengeMod:deleteMap()
-
+    if g_messageCenter and MessageType and MessageType.HOUR_CHANGED then
+        g_messageCenter:unsubscribe(MessageType.HOUR_CHANGED, self)
+    end
+    if g_inputBinding then
+        for _, eventId in ipairs(self.actionEvents) do
+            g_inputBinding:removeActionEvent(eventId)
+        end
+    end
+    self.actionEvents = {}
+    if g_challengeFarmManager ~= nil then g_challengeFarmManager:deleteMap() end
 end
 
 function ChallengeMod.saveToXMLFile(missionInfo)
-	if missionInfo.isValid then 
-		local saveGamePath = missionInfo.savegameDirectory .."/"
-		local xmlFile = XMLFile.create(
-            "challengeXml", saveGamePath.. "Challenge.xml", 
-			g_challengeMod.savegameXmlKey, 
-            g_challengeMod.xmlSchemaSavegame)
-		if xmlFile then	
-            
-			xmlFile:save()
-			xmlFile:delete()
-		end
-	end
+    if missionInfo == nil or not missionInfo.isValid or missionInfo.savegameDirectory == nil then return end
+    local mod = g_challengeMod
+    if mod == nil or mod.xmlSchemaSavegame == nil or g_server == nil then return end
+    local path = missionInfo.savegameDirectory .. "/Challenge.xml"
+    local xmlFile = XMLFile.create("kuhkampfChallengeXml", path, mod.savegameXmlKey, mod.xmlSchemaSavegame)
+    if xmlFile ~= nil then
+        g_challengeFarmManager:saveToXMLFile(xmlFile, mod.savegameXmlKey)
+        xmlFile:save()
+        xmlFile:delete()
+    end
 end
+
 FSCareerMissionInfo.saveToXMLFile = Utils.prependedFunction(
     FSCareerMissionInfo.saveToXMLFile, ChallengeMod.saveToXMLFile)
 
@@ -73,27 +84,9 @@ function ChallengeMod:update(dt)
     g_challengeFarmManager:onUpdate(dt)
 end
 
-function ChallengeMod:draw()
+function ChallengeMod:draw() end
+function ChallengeMod:mouseEvent(posX, posY, isDown, isUp, button) end
+function ChallengeMod:keyEvent(unicode, sym, modifier, isDown) end
 
-end
-
----@param posX number
----@param posY number
----@param isDown boolean
----@param isUp boolean
----@param button number
-function ChallengeMod:mouseEvent(posX, posY, isDown, isUp, button)
-
-end
-
----@param unicode number
----@param sym number
----@param modifier number
----@param isDown boolean
-function ChallengeMod:keyEvent(unicode, sym, modifier, isDown)
-
-end
-
----@type ChallengeMod
 g_challengeMod = ChallengeMod()
 addModEventListener(g_challengeMod)
