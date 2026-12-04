@@ -40,12 +40,12 @@ end
 
 function FarmOverviewFrame.setupGui()
 	local courseManagerFrame = FarmOverviewFrame.new()
-	g_gui:loadGui(Utils.getFilename("config/gui/pages/FarmOverviewFrame.xml", 
+	g_gui:loadGui(Utils.getFilename("config/gui/pages/FarmOverviewFrame.xml",
 		g_challengeMod.BASE_DIRECTORY), "FarmOverviewFrame", courseManagerFrame, true)
 end
 
 function FarmOverviewFrame.registerXmlSchema(xmlSchema, xmlKey)
-	
+
 end
 
 ---@param farmManager ChallengeFarmManager
@@ -54,15 +54,15 @@ function FarmOverviewFrame:setData(farmManager)
 end
 
 function FarmOverviewFrame:loadFromXMLFile(xmlFile, baseKey)
-   
+
 end
 
 function FarmOverviewFrame:saveToXMLFile(xmlFile, baseKey)
-   
+
 end
 function FarmOverviewFrame:getCurrentEntry()
 	local layout = FocusManager:getFocusedElement()
-	if not layout then 
+	if not layout then
 		return
 	end
 	if layout.getSelectedElement then
@@ -71,7 +71,7 @@ function FarmOverviewFrame:getCurrentEntry()
 	end
 end
 
-function FarmOverviewFrame:initialize(menu)	
+function FarmOverviewFrame:initialize(menu)
 	self.menu = menu
 	---@type Logger
 	self.logger = Logger("FarmOverview")
@@ -94,7 +94,7 @@ function FarmOverviewFrame:onFrameOpen()
 	self:setSoundSuppressed(false)
 	self.initialized = true
 end
-	
+
 function FarmOverviewFrame:onFrameClose()
 	self:superClass().onFrameClose(self)
 	if self.moveElementSelected then
@@ -136,7 +136,7 @@ end
 
 
 function FarmOverviewFrame:populateCellForItemInSection(list, section, index, cell)
-	if list == self.leftList then 
+	if list == self.leftList then
 		local farm = self.farmManager:getActiveFarmByIndex(index)
 		assert(farm)
 		farm:populateCell(cell)
@@ -172,7 +172,7 @@ function FarmOverviewFrame:populateCellForItemInSection(list, section, index, ce
 	-- 	cell.viewEntry = entry
 	-- 	if entry:isDirectory() then
 	-- 		self.setFolderIcon(cell:getAttribute("icon"))
-	-- 	else 
+	-- 	else
 	-- 		self.setCourseIcon(cell:getAttribute("icon"))
 	-- 	end
 	-- 	cell:getAttribute("icon"):setVisible(true)
@@ -186,7 +186,7 @@ function FarmOverviewFrame:populateCellForItemInSection(list, section, index, ce
 	-- 	cell.viewEntry = entry
 	-- 	if entry:isDirectory() then
 	-- 		self.setFolderIcon(cell:getAttribute("icon"))
-	-- 	else 
+	-- 	else
 	-- 		self.setCourseIcon(cell:getAttribute("icon"))
 	-- 	end
 	-- 	cell:getAttribute("icon"):setVisible(true)
@@ -219,7 +219,7 @@ function FarmOverviewFrame:showInputTextDialog(title, callbackFunc, viewEntry, d
 			callbackFunc(self, text, clickOk, viewEntry)
 			self:updateLists()
 		end,
-		self, defaultText or "",  
+		self, defaultText or "",
 		string.format(g_i18n:getText(title), viewEntry and viewEntry:getName()),
 		g_i18n:getText(title), 50, g_i18n:getText("button_ok"), viewEntry)
 end
