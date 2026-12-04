@@ -11,7 +11,8 @@ function ChallengeFarm:init(farmId)
     self._farmId = farmId
     ---@type PointManager
     self._pointManager = PointManager()
-    self._type = ChallengeFarmType.DISABLED
+    -- Farm 0 is the public/contractor farm and is never a participant.
+    self._type = farmId > 0 and ChallengeFarmType.NORMAL or ChallengeFarmType.DISABLED
 end
 
 function ChallengeFarm:delete()
@@ -19,7 +20,8 @@ function ChallengeFarm:delete()
 end
 
 function ChallengeFarm:onUpdate(dt)
-    self._pointManager:calculatePoints()
+    -- Final challenge scores are snapshot calculations, never continuously
+    -- accumulated victory points. This avoids changing rankings as a side effect.
 end
 
 ---@return number
@@ -28,12 +30,21 @@ function ChallengeFarm:getFarmId()
 end
 
 function ChallengeFarm:populateCell(cell)
-    cell:getAttribute("title"):setText(tostring(self._farmId)) 
+    local gameFarm = g_farmManager and g_farmManager.getFarmById and g_farmManager:getFarmById(self._farmId) or nil
+    cell:getAttribute("title"):setText(gameFarm and gameFarm.name or tostring(self._farmId))
 end
 
 ---@return boolean
 function ChallengeFarm:getIsActiveFarm()
     return self._type == ChallengeFarmType.NORMAL
+end
+
+function ChallengeFarm:getType()
+    return self._type
+end
+
+function ChallengeFarm:setType(farmType)
+    self._type = farmType
 end
 
 ---@return PointManager
